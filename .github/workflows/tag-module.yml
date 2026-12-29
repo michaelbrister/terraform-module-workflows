@@ -1,0 +1,145 @@
+name: Version Terraform module
+on:
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+        description: Preview only
+      bump:
+        type: string
+        default: auto
+        description: auto, initial, patch, minor or major
+    outputs:
+      previous_tag:
+        value: ${{ jobs.plan.outputs.previous_tag }}
+      candidate_tag:
+        value: ${{ jobs.plan.outputs.candidate_tag }}
+      target_sha:
+        value: ${{ jobs.plan.outputs.target_sha }}
+      published:
+        value: ${{ jobs.publish.outputs.published || 'false' }}
+      summary:
+        value: ${{ jobs.publish.outputs.summary || jobs.plan.outputs.summary }}
+
+permissions:
+  contents: read
+env:
+  PROTECTED: ${{ github.ref_protected }}
+  BUMP: ${{ inputs.bump }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      previous_tag: ${{ steps.version.outputs.previous_tag }}
+      candidate_tag: ${{ steps.version.outputs.candidate_tag }}
+      target_sha: ${{ steps.version.outputs.target_sha }}
+      publishable: ${{ steps.version.outputs.publishable }}
+      summary: ${{ steps.version.outputs.summary }}
+    steps:
+      - name: Verify shared workflow provenance
+        env:
+          SOURCE_REPO: ${{ job.workflow_repository }}
+          SOURCE_SHA: ${{ job.workflow_sha }}
+          SOURCE_REF: ${{ job.workflow_ref }}
+        run: |
+          set -eu
+          [[ "$SOURCE_REPO" == "michaelbrister/terraform-module-workflows" ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_REF" == "$SOURCE_REPO/.github/workflows/tag-module.yml@$SOURCE_SHA" ]]
+      - name: Load the pinned shared workflow code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release.py plan
+      - if: steps.version.outputs.candidate_tag != ''
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Validate clean consumer at candidate commit
+        if: steps.version.outputs.candidate_tag != ''
+        run: python3 smoke.py "$GITHUB_SHA"
+
+  publish:
+    needs: plan
+    if: >-
+      inputs.dry_run == false && vars.MODULE_AUTOTAG_ENABLED == 'true' &&
+      needs.plan.outputs.publishable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: module-release-${{ github.repository }}
+      cancel-in-progress: false
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'module-release-review' || 'module-release-auto' }}
+    permissions:
+      actions: read
+      contents: write
+    outputs:
+      published: ${{ steps.tag.outputs.published }}
+      summary: ${{ steps.tag.outputs.summary }}
+    steps:
+      - name: Verify shared workflow provenance
+        env:
+          SOURCE_REPO: ${{ job.workflow_repository }}
+          SOURCE_SHA: ${{ job.workflow_sha }}
+          SOURCE_REF: ${{ job.workflow_ref }}
+        run: |
+          set -eu
+          [[ "$SOURCE_REPO" == "michaelbrister/terraform-module-workflows" ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_REF" == "$SOURCE_REPO/.github/workflows/tag-module.yml@$SOURCE_SHA" ]]
+      - name: Load only the pinned shared workflow code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENABLED: ${{ vars.MODULE_AUTOTAG_ENABLED }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          EXPECTED_PREVIOUS: ${{ needs.plan.outputs.previous_tag }}
+          EXPECTED_TAG: ${{ needs.plan.outputs.candidate_tag }}
+        run: python3 release.py publish
+
+  verify:
+    needs: [plan, publish]
+    if: needs.publish.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_TAG: ${{ needs.plan.outputs.candidate_tag }}
+    steps:
+      - name: Verify shared workflow provenance
+        env:
+          SOURCE_REPO: ${{ job.workflow_repository }}
+          SOURCE_SHA: ${{ job.workflow_sha }}
+          SOURCE_REF: ${{ job.workflow_ref }}
+        run: |
+          set -eu
+          [[ "$SOURCE_REPO" == "michaelbrister/terraform-module-workflows" ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_REF" == "$SOURCE_REPO/.github/workflows/tag-module.yml@$SOURCE_SHA" ]]
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release.py verify
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: python3 smoke.py "$EXPECTED_TAG"

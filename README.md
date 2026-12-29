@@ -1,0 +1,37 @@
+# Terraform module versioning
+
+Shared GitHub Actions workflow for independent AzureRM module repositories. Dry runs are the default. No deployment, cloud credentials or Terraform apply is involved.
+
+## Pilot a module
+
+1. Review and publish this directory as the root of the public GitHub.com repository `michaelbrister/terraform-module-workflows`. Record the reviewed 40-character commit SHA. The [reusable workflow](.github/workflows/tag-module.yml) checks its [job identity](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context) before loading its Python files. Changing the owner or repository requires updating the identity checks and caller allowlist.
+2. Start with resource-group and virtual-network. Inspect their existing release tags and protect their default branches. Merge the triggers and version job from [examples/module-ci.yml](examples/module-ci.yml) into each existing CI workflow. Keep the repository's own check steps and replace the zero SHA. Require checks and review changes to workflow files.
+3. Leave `dry_run: true` and `contents: read`. Push to the protected default branch or manually run Terraform there. Inspect the job summary and outputs `previous_tag`, `candidate_tag`, `target_sha`, `published` and `summary`. Pull requests run checks only. Failed checks skip versioning.
+4. Before live use, protect release tags from updates and deletions while allowing creation by the workflow. Create two caller environments limited to the default branch. Configure required reviewers and prevent self-review on `module-release-review`. Use `module-release-auto` for routine automatic releases. Manual publication also checks the [run approval history](https://docs.github.com/en/rest/actions/workflow-runs#get-the-review-history-for-a-workflow-run).
+5. In a reviewed change, grant only the caller's version job `contents: write`, retain `actions: read`, and set `dry_run: false`. Set the caller repository variable `MODULE_AUTOTAG_ENABLED` to `true` when ready. For an unversioned module, dispatch with `initial` and approve the environment. Confirm the verification job succeeds before expanding rollout. Clear the variable to disable new publications and restore the read-only example.
+
+## Version decisions
+
+Use conventional squash titles. The highest runtime change across first-parent commits since the highest reachable stable version wins. An unreachable highest stable tag blocks release. Prereleases are ignored.
+
+| Change | Decision |
+| --- | --- |
+| No stable version | Preview v0.1.0, require manual initial |
+| fix or perf | Patch |
+| feat | Minor |
+| Breaking marker ! or BREAKING CHANGE footer | Require manual major, including before v1 |
+| Unclassified runtime commit | Stop for explicit patch, minor or major |
+| Only documentation, examples, tests or CI since release | Skip |
+| Stable tag already on this commit | Skip |
+
+Overrides require manual dispatch and cannot reduce a classified bump. The publisher fetches history again, checks the branch tip and creates an immutable-by-policy lightweight tag at the tested commit. A conflicting tag fails unless it already resolves to that commit. The write job never runs Terraform or module scripts.
+
+## Consumer validation and recovery
+
+Provide a self-contained `examples/basic/main.tf` with one module source of `"../.."`. Older modules can supply literal inputs in a top-level variables block in `tests/plan.tftest.hcl`. The smoke test installs the Git source in an empty consumer directory at the candidate SHA and again at the published tag. Both runs use backend-disabled initialization and validation. Publish leaf dependencies first and replace sibling runtime paths with pinned Git sources. Private dependencies need separate read access before adoption.
+
+If post-publication verification fails, investigate before updating consumer pins. Revert or fix through review and issue a new version. Never move or delete the existing tag.
+
+## Local checks
+
+Run `make check` with Python 3.9+, Git, Terraform and actionlint 1.7.12. The linter exception covers the three GitHub.com job identity fields absent from that release. Tests use temporary Git histories, a provider-free Terraform consumer and simulated GitHub responses. Run `python3 test_smoke.py` from this directory for both sibling pilot modules with AzureRM available locally or from the registry.

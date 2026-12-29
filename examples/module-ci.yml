@@ -1,0 +1,41 @@
+name: Terraform
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      bump:
+        type: choice
+        description: Release decision for the protected default branch
+        options: [auto, initial, patch, minor, major]
+        default: auto
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: module
+          persist-credentials: false
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac
+        with:
+          install_args: "terraform@1.17.3 terraform-docs@0.25.1 tflint@0.59.1 trivy@0.69.3 go@1.26.0"
+      - run: mise exec terraform@1.17.3 terraform-docs@0.25.1 tflint@0.59.1 trivy@0.69.3 go@1.26.0 -- make check
+        working-directory: module
+
+  version:
+    needs: check
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      actions: read
+      contents: read
+    # Replace the zero SHA with the reviewed shared workflow commit before use.
+    uses: michaelbrister/terraform-module-workflows/.github/workflows/tag-module.yml@0000000000000000000000000000000000000000
+    with:
+      dry_run: true
+      bump: ${{ inputs.bump || 'auto' }}
