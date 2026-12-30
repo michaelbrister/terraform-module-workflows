@@ -91,7 +91,11 @@ class Publication(unittest.TestCase):
         env = dict(GITHUB_REPOSITORY="michaelbrister/terraform-azurerm-resource-group",
                    GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/main", PROTECTED="true",
                    GITHUB_SHA="a"*40, BUMP="auto")
-        release.guard(env, repo)
+        for provider in ("azurerm", "aws", "google"):
+            release.guard(dict(env, GITHUB_REPOSITORY=f"michaelbrister/terraform-{provider}-network"), repo)
+        for invalid in ("aws-template", "google-landing-zones", "gcp-network", "other-network", "aws-"):
+            with self.assertRaises(ValueError):
+                release.guard(dict(env, GITHUB_REPOSITORY="michaelbrister/terraform-"+invalid), repo)
         for bad in [dict(GITHUB_EVENT_NAME="pull_request"), dict(PROTECTED="false"),
                     dict(GITHUB_REF="refs/tags/v1.0.0"), dict(GITHUB_REF="refs/heads/topic"),
                     dict(BUMP="major"), dict(GITHUB_REPOSITORY="michaelbrister/terraform-azurerm-template"),

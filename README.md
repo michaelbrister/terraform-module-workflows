@@ -1,6 +1,6 @@
 # Terraform module versioning
 
-Shared GitHub Actions workflow for independent AzureRM module repositories. Dry runs are the default. No deployment, cloud credentials or Terraform apply is involved.
+Shared GitHub Actions workflow for independent Azure, AWS and Google Cloud module repositories. Dry runs are the default. No deployment, cloud credentials or Terraform apply is involved.
 
 ## Pilot a module
 
@@ -50,6 +50,8 @@ Copy the policy job into an existing caller and add policy alongside check in th
 
 Start with warn. Resolve the annotations and switch to deny in a reviewed change. Evaluation errors fail either mode. Require the policy check in branch rules if it should also block merges. Protect workflow changes through review. These static checks do not read Terraform plans.
 
-## Public Registry naming
+## GitHub repository naming
 
-The release guard accepts non-fork michaelbrister/terraform-azurerm-NAME repositories. Template and landing-zone roots are excluded. Keep vMAJOR.MINOR.PATCH Git tags. Registry consumers use michaelbrister/NAME/azurerm and omit the v in the version argument. Only switch to Registry sources after the repository has been registered and the desired version is visible.
+Both workflows infer the provider from GitHub's caller repository. Use a non-fork repository owned by michaelbrister with the prefix `terraform-azurerm-`, `terraform-aws-` or `terraform-google-`. Template and landing-zones repositories cannot publish. Keep the GitHub vMAJOR.MINOR.PATCH tags and consume them with pinned Git sources.
+
+Supply a complete examples/basic/main.tf for each new module, including the provider configuration it needs for backend-disabled validation. Only older Azure modules can fall back to mocked test variables. No AWS or GCP credentials are needed. The policy workflow uses the pinned provider allowlists and same-cloud Git dependencies.

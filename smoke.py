@@ -28,6 +28,9 @@ def smoke(bare, ref, sha):
             main = consumer / "main.tf"
             body = main.read_text()
         else:
+            repo = os.environ.get("GITHUB_REPOSITORY", "").split("/")[-1]
+            if not repo.startswith("terraform-azurerm-"):
+                raise ValueError("AWS and GCP modules require examples/basic/main.tf")
             # Older leaf modules keep the sample inputs in a native mocked test.
             test = (checkout / "tests/plan.tftest.hcl").read_text()
             inputs = re.search(r"^variables\s*\{(.*?)^\}", test, re.M | re.S)

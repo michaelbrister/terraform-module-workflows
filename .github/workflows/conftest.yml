@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: michaelbrister/terraform-policies
-          ref: 310afd5c00e004af7e24bc1cfd1526568d169261
+          ref: fd1bd1a62891f99a55197c4196eda3add2d4f3cd
           path: rules
           persist-credentials: false
       - name: Install verified Conftest binary
@@ -46,4 +46,4 @@ jobs:
         env:
           DIRECTORY: ${{ inputs.working_directory }}
           ENFORCEMENT: ${{ inputs.enforcement }}
-        run: python3 -I rules/check.py caller --working-directory="$DIRECTORY" --enforcement="$ENFORCEMENT"
+        run: python3 -I rules/check.py caller --repository-name="${GITHUB_REPOSITORY#*/}" --working-directory="$DIRECTORY" --enforcement="$ENFORCEMENT"
