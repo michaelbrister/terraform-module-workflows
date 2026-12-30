@@ -49,3 +49,7 @@ Copy the policy job into an existing caller and add policy alongside check in th
 | working_directory | . | Relative Terraform module path. Workflow files are always read from the caller root |
 
 Start with warn. Resolve the annotations and switch to deny in a reviewed change. Evaluation errors fail either mode. Require the policy check in branch rules if it should also block merges. Protect workflow changes through review. These static checks do not read Terraform plans.
+
+## Public Registry naming
+
+The release guard accepts non-fork michaelbrister/terraform-azurerm-NAME repositories. Template and landing-zone roots are excluded. Keep vMAJOR.MINOR.PATCH Git tags. Registry consumers use michaelbrister/NAME/azurerm and omit the v in the version argument. Only switch to Registry sources after the repository has been registered and the desired version is visible.

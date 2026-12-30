@@ -21,8 +21,8 @@ def api(path, payload=None):
 def guard(env, repo):
     owner, name = env["GITHUB_REPOSITORY"].split("/")
     if (owner.lower() != "michaelbrister" or repo["fork"] or
-            not re.fullmatch(r"tf-module-azurerm-[a-z0-9-]+", name) or
-            name in {"tf-module-azurerm-template", "tf-module-azurerm-landing-zones"}):
+            not re.fullmatch(r"terraform-azurerm-[a-z0-9-]+", name) or
+            name in {"terraform-azurerm-template", "terraform-azurerm-landing-zones"}):
         raise ValueError("Only non-fork AzureRM module repositories may participate")
     event = env["GITHUB_EVENT_NAME"]
     if event not in ("push", "workflow_dispatch"):

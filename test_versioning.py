@@ -88,14 +88,14 @@ class History(unittest.TestCase):
 class Publication(unittest.TestCase):
     def test_guard(self):
         repo = dict(fork=False, default_branch="main")
-        env = dict(GITHUB_REPOSITORY="michaelbrister/tf-module-azurerm-resource-group",
+        env = dict(GITHUB_REPOSITORY="michaelbrister/terraform-azurerm-resource-group",
                    GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/main", PROTECTED="true",
                    GITHUB_SHA="a"*40, BUMP="auto")
         release.guard(env, repo)
         for bad in [dict(GITHUB_EVENT_NAME="pull_request"), dict(PROTECTED="false"),
                     dict(GITHUB_REF="refs/tags/v1.0.0"), dict(GITHUB_REF="refs/heads/topic"),
-                    dict(BUMP="major"), dict(GITHUB_REPOSITORY="michaelbrister/tf-module-azurerm-template"),
-                    dict(GITHUB_REPOSITORY="external/tf-module-azurerm-test")]:
+                    dict(BUMP="major"), dict(GITHUB_REPOSITORY="michaelbrister/terraform-azurerm-template"),
+                    dict(GITHUB_REPOSITORY="external/terraform-azurerm-test")]:
             with self.assertRaises(ValueError):
                 release.guard({**env, **bad}, repo)
         with self.assertRaises(ValueError):

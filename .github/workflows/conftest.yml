@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: michaelbrister/terraform-policies
-          ref: 0725b97ee7b0169d8f5e725a56205fd272383500
+          ref: 310afd5c00e004af7e24bc1cfd1526568d169261
           path: rules
           persist-credentials: false
       - name: Install verified Conftest binary

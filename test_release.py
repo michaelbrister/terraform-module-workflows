@@ -8,7 +8,7 @@ import release
 class PublishTest(unittest.TestCase):
     def setUp(self):
         sha = self.sha = "a" * 40
-        self.env = dict(GITHUB_REPOSITORY="michaelbrister/tf-module-azurerm-resource-group",
+        self.env = dict(GITHUB_REPOSITORY="michaelbrister/terraform-azurerm-resource-group",
                         GITHUB_SERVER_URL="https://github.com", GITHUB_EVENT_NAME="push",
                         GITHUB_REF="refs/heads/main", GITHUB_SHA=sha, GITHUB_RUN_ID="1",
                         PROTECTED="true", RUNNER_TEMP="/tmp", BUMP="auto", ENABLED="true",

@@ -45,4 +45,4 @@ class ConsumerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     for name in ("resource-group", "virtual-network"):
-        ConsumerTest().check_consumer(Path("../tf-module-azurerm-" + name))
+        ConsumerTest().check_consumer(Path("../terraform-azurerm-" + name))
