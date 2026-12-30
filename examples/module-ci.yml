@@ -26,8 +26,18 @@ jobs:
       - run: mise exec terraform@1.17.3 terraform-docs@0.25.1 tflint@0.59.1 trivy@0.69.3 go@1.26.0 -- make check
         working-directory: module
 
+  policy:
+    permissions:
+      contents: read
+    # Replace both zero SHAs with a reviewed shared workflow commit.
+    uses: michaelbrister/terraform-module-workflows/.github/workflows/conftest.yml@0000000000000000000000000000000000000000
+    with:
+      policy_set: module
+      enforcement: warn
+      working_directory: .
+
   version:
-    needs: check
+    needs: [check, policy]
     if: >-
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)

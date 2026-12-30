@@ -1,0 +1,49 @@
+name: Terraform module policy
+on:
+  workflow_call:
+    inputs:
+      policy_set:
+        description: Supported policy set (module)
+        type: string
+        default: module
+      working_directory:
+        description: Repository-relative Terraform module directory
+        type: string
+        default: .
+      enforcement:
+        description: warn for annotations or deny to block release
+        type: string
+        default: warn
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate policy selection
+        env:
+          POLICY_SET: ${{ inputs.policy_set }}
+          ENFORCEMENT: ${{ inputs.enforcement }}
+        run: |
+          [[ "$POLICY_SET" == module ]] || { echo "Only module policies are supported"; exit 1; }
+          [[ "$ENFORCEMENT" == warn || "$ENFORCEMENT" == deny ]] || { echo "Use warn or deny"; exit 1; }
+      - name: Load reviewed policy revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: michaelbrister/terraform-policies
+          ref: 0725b97ee7b0169d8f5e725a56205fd272383500
+          path: rules
+          persist-credentials: false
+      - name: Install verified Conftest binary
+        run: bash rules/install-conftest.sh
+      - name: Read caller source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: caller
+          persist-credentials: false
+      - name: Evaluate Terraform and workflow files
+        env:
+          DIRECTORY: ${{ inputs.working_directory }}
+          ENFORCEMENT: ${{ inputs.enforcement }}
+        run: python3 -I rules/check.py caller --working-directory="$DIRECTORY" --enforcement="$ENFORCEMENT"

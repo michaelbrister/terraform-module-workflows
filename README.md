@@ -35,3 +35,17 @@ If post-publication verification fails, investigate before updating consumer pin
 ## Local checks
 
 Run `make check` with Python 3.9+, Git, Terraform and actionlint 1.7.12. The linter exception covers the three GitHub.com job identity fields absent from that release. Tests use temporary Git histories, a provider-free Terraform consumer and simulated GitHub responses. Run `python3 test_smoke.py` from this directory for both sibling pilot modules with AzureRM available locally or from the registry.
+
+## Shared Conftest check
+
+[conftest.yml](.github/workflows/conftest.yml) checks module dependencies, provider declarations and external GitHub Actions references with read-only permissions. It uses the policy repository commit pinned in the workflow. Publish that exact commit in the public michaelbrister/terraform-policies repository before using the workflow. Publish this repository next, then replace both zero SHAs in the [caller example](examples/module-ci.yml) with the reviewed shared workflow commit.
+
+Copy the policy job into an existing caller and add policy alongside check in the version job's needs list. Preserve the caller's release settings. No inherited secrets or Azure credentials are required.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| policy_set | module | Only module checks are supported |
+| enforcement | warn | Report findings or use deny to block the downstream version job |
+| working_directory | . | Relative Terraform module path. Workflow files are always read from the caller root |
+
+Start with warn. Resolve the annotations and switch to deny in a reviewed change. Evaluation errors fail either mode. Require the policy check in branch rules if it should also block merges. Protect workflow changes through review. These static checks do not read Terraform plans.
